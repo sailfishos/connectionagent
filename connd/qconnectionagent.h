@@ -113,7 +113,6 @@ private:
     UserAgent *ua;
     QSharedPointer<NetworkManager> netman;
     ServiceList orderedServicesList;
-    QStringList techPreferenceList;
     bool isEthernet;
 
     NetworkTechnology *tetheringWifiTech;
