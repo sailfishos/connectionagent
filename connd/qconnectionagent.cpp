@@ -76,23 +76,6 @@ QConnectionAgent::QConnectionAgent(QObject *parent) :
     connect(netman.data(), &NetworkManager::servicesChanged, this, &QConnectionAgent::updateServices);
     connect(netman.data(), &NetworkManager::technologiesChanged, this, &QConnectionAgent::techChanged);
 
-    QFile connmanConf("/etc/connman/main.conf");
-    if (connmanConf.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        while (!connmanConf.atEnd()) {
-            QString line = connmanConf.readLine();
-            if (line.startsWith("DefaultAutoConnectTechnologies")) {
-                QString token = line.section(" = ", 1, 1).simplified();
-                techPreferenceList = token.split(",");
-                break;
-            }
-        }
-        connmanConf.close();
-    }
-    if (techPreferenceList.isEmpty()) {
-        //ethernet,bluetooth,cellular,wifi is default
-        techPreferenceList << "bluetooth" << "wifi" << "cellular" << "ethernet";
-    }
-
     bool connmanAvailable = QDBusConnection::systemBus().interface()->isServiceRegistered("net.connman");
 
     scanTimer = new QTimer(this);
@@ -314,7 +297,11 @@ void QConnectionAgent::updateServices()
     ServiceList oldServices = orderedServicesList;
     orderedServicesList.clear();
 
-    for (const QString &tech: techPreferenceList) {
+    static const QStringList technologies = {
+        QStringLiteral("bluetooth"), QStringLiteral("wifi"),
+        QStringLiteral("cellular"), QStringLiteral("ethernet")
+    };
+    for (const QString &tech: technologies) {
         QVector<NetworkService*> services = netman->getServices(tech);
 
         for (NetworkService *serv: services) {
